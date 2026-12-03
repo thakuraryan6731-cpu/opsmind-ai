@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -14,6 +14,7 @@ import {
   Menu,
   Settings,
   Users,
+  LogOut,
   X,
 } from "lucide-react";
 
@@ -38,9 +39,15 @@ const navigation = [
 function SidebarContent({
   pathname,
   onNavigate,
+  onLogout,
+  loggingOut,
+  logoutError,
 }: {
   pathname: string;
   onNavigate?: () => void;
+  onLogout: () => void;
+  loggingOut: boolean;
+  logoutError: string;
 }) {
   return (
     <div className="flex h-full flex-col">
@@ -80,8 +87,8 @@ function SidebarContent({
                     href={item.href}
                     onClick={onNavigate}
                     className={`group flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] transition-colors ${active
-                        ? "bg-[#3a443b] font-medium text-[#f5f2eb]"
-                        : "text-[#b1b9ae] hover:bg-white/[0.06] hover:text-white"
+                      ? "bg-[#3a443b] font-medium text-[#f5f2eb]"
+                      : "text-[#b1b9ae] hover:bg-white/[0.06] hover:text-white"
                       }`}
                   >
                     <Icon
@@ -122,14 +129,60 @@ function SidebarContent({
             </p>
           </div>
         </div>
+        {logoutError && (
+          <p role="alert" className="mt-3 text-xs text-red-300">
+            {logoutError}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={onLogout}
+          disabled={loggingOut}
+          className="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-[#b1b9ae] transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
+        >
+          <LogOut size={17} />
+          {loggingOut ? "Signing out..." : "Sign out"}
+        </button>
+
       </div>
     </div>
+
+
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const router = useRouter();
+
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogout() {
+    setLogoutError("");
+    setLoggingOut(true);
+
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setLogoutError("Unable to sign out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 
   const currentPage =
     navigation.flatMap((group) => group.items).find(
@@ -142,7 +195,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] bg-[var(--sidebar)] md:block">
-        <SidebarContent pathname={pathname} />
+        <SidebarContent
+          pathname={pathname}
+          onLogout={handleLogout}
+          loggingOut={loggingOut}
+          logoutError={logoutError} />
       </aside>
 
       {mobileOpen && (
@@ -167,6 +224,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SidebarContent
               pathname={pathname}
               onNavigate={() => setMobileOpen(false)}
+              onLogout={handleLogout}
+              loggingOut={loggingOut}
+              logoutError={logoutError}
             />
           </aside>
         </div>
