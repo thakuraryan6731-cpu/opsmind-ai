@@ -88,6 +88,21 @@ export class IncidentsService {
     return incident;
   }
 
+  async findInvestigations(
+    incidentId: string,
+    organizationId: string,
+  ) {
+    const incident = await this.findOne(
+      incidentId,
+      organizationId,
+    );
+
+    return this.prisma.investigation.findMany({
+      where: { incidentId: incident.id },
+      orderBy: { generatedAt: 'desc' },
+    });
+  }
+
 
   async updateStatus(
     incidentId: string,
@@ -123,9 +138,9 @@ export class IncidentsService {
       organizationId,
     );
 
-
-    const windowStart = new Date(
-      Date.now() - 15 * 60 * 1000,
+    const generatedAt = new Date();
+    const recentWindowStart = new Date(
+      generatedAt.getTime() - 15 * 60 * 1000,
     );
 
     const incidentWindowStart = new Date(
@@ -135,6 +150,18 @@ export class IncidentsService {
     const incidentWindowEnd = new Date(
       incident.createdAt.getTime() + 5 * 60 * 1000,
     );
+    const windowStart = new Date(
+      Math.min(
+        recentWindowStart.getTime(),
+        incidentWindowStart.getTime(),
+      ),
+    );
+    const windowEnd = new Date(
+      Math.max(
+        generatedAt.getTime(),
+        incidentWindowEnd.getTime(),
+      ),
+    );
 
     const events = await this.prisma.event.findMany({
       where: {
@@ -142,7 +169,7 @@ export class IncidentsService {
         OR: [
           {
             createdAt: {
-              gte: windowStart,
+              gte: recentWindowStart,
             },
             OR: [
               { type: { startsWith: 'payment.' } },
@@ -235,6 +262,39 @@ export class IncidentsService {
       'Check payment gateway health, timeout rates, and recent deployments before confirming a root cause.',
     );
 
+    await this.prisma.investigation.create({
+      data: {
+        incidentId: incident.id,
+        generatedAt,
+        windowStart,
+        windowEnd,
+        analysisWindows: [
+          {
+            start: recentWindowStart.toISOString(),
+            end: generatedAt.toISOString(),
+            source: 'recent',
+          },
+          {
+            start: incidentWindowStart.toISOString(),
+            end: incidentWindowEnd.toISOString(),
+            source: 'incident',
+          },
+        ],
+        eventsExamined: events.length,
+        failedPayments: failedEvents.length,
+        successfulPayments: successEvents.length,
+        evidence,
+        recurringErrors,
+        suspectedCauses,
+        recommendations,
+        confidence:
+          failedEvents.length > 0
+            ? 'Preliminary — requires verification'
+            : 'Insufficient recent evidence',
+        algorithmVersion: 'v1',
+      },
+    });
+
     return {
       incident: {
         id: incident.id,
@@ -243,7 +303,7 @@ export class IncidentsService {
         severity: incident.severity,
       },
       investigation: {
-        generatedAt: new Date().toISOString(),
+        generatedAt: generatedAt.toISOString(),
         windowMinutes: 15,
         eventsExamined: events.length,
         failedPayments: failedEvents.length,

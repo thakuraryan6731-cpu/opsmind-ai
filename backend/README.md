@@ -31,6 +31,37 @@
 $ npm install
 ```
 
+## Local development bootstrap
+
+The development bootstrap is never run automatically. It creates a local
+organization and an initial ADMIN account only when explicitly invoked.
+
+Set these variables in an untracked local environment file or in the shell:
+
+```text
+OPSMIND_BOOTSTRAP_DEV=true
+OPSMIND_BOOTSTRAP_CONFIRM=I_UNDERSTAND_LOCAL_DATABASE
+OPSMIND_BOOTSTRAP_ORGANIZATION_NAME=Local OpsMind
+OPSMIND_BOOTSTRAP_ADMIN_EMAIL=admin@example.test
+OPSMIND_BOOTSTRAP_ADMIN_PASSWORD=<local-only-password>
+```
+
+`DATABASE_URL` must target an approved local host (`localhost`, `127.0.0.1`,
+`::1`, or `host.docker.internal`). The command refuses production mode and
+requires the explicit confirmation above.
+
+From the `backend` directory, run:
+
+```bash
+npm run bootstrap:dev
+```
+
+The command does not reset data, overwrite existing passwords, or promote
+existing users. If the email already exists, it exits without changes. Keep
+the password out of tracked files and use only a disposable local database.
+The host allowlist does not prove which local database name is selected, so
+verify `DATABASE_URL` independently before running the command.
+
 ## Compile and run the project
 
 ```bash

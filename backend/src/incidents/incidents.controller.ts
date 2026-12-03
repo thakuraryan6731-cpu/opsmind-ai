@@ -28,6 +28,17 @@ export class IncidentsController {
     return this.incidentsService.findAll(user.organizationId);
   }
 
+  @Get(':id/investigations')
+  findInvestigations(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.incidentsService.findInvestigations(
+      id,
+      user.organizationId,
+    );
+  }
+
   @Get(':id')
   findOne(
     @Param('id') id: string,

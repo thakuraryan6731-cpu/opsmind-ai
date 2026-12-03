@@ -9,8 +9,11 @@ import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) { }
 
-  async findAll() {
+  async findAll(organizationId: string) {
     const users = await this.prisma.user.findMany({
+      where: {
+        organizationId,
+      },
       include: {
         organization: true,
       },

@@ -89,5 +89,28 @@ model Incident {
   @@index([organizationId, status])
   @@index([organizationId, createdAt])
   @@index([organizationId, fingerprint])
+
+  investigations Investigation[]
 }
 
+model Investigation {
+  id                String   @id @default(uuid())
+  incidentId        String
+  generatedAt       DateTime @default(now())
+  windowStart       DateTime
+  windowEnd         DateTime
+  analysisWindows   Json?
+  eventsExamined    Int
+  failedPayments    Int
+  successfulPayments Int
+  evidence          Json
+  recurringErrors   Json
+  suspectedCauses   Json
+  recommendations   Json
+  confidence        String
+  algorithmVersion  String?
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+
+  @@index([incidentId, generatedAt])
+}

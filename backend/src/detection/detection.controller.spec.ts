@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DetectionController } from './detection.controller';
+import { DetectionService } from './detection.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 
 describe('DetectionController', () => {
   let controller: DetectionController;
@@ -7,7 +11,18 @@ describe('DetectionController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DetectionController],
-    }).compile();
+      providers: [
+        {
+          provide: DetectionService,
+          useValue: {},
+        },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<DetectionController>(DetectionController);
   });

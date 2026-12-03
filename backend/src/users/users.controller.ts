@@ -15,8 +15,8 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) { }
 
   @Get()
-  findAll() {
-    return this.usersService.findAll();
+  findAll(@CurrentUser() user: any) {
+    return this.usersService.findAll(user.organizationId);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
